@@ -31,6 +31,12 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3">
             <Link
+              href="/docs"
+              className="text-sm font-medium text-slate-300 hover:text-white px-3 py-2"
+            >
+              Docs &amp; API
+            </Link>
+            <Link
               href="/login"
               className="text-sm font-medium text-slate-300 hover:text-white px-3 py-2"
             >
