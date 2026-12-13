@@ -29,24 +29,24 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/docs"
-              className="text-sm font-medium text-slate-300 hover:text-white px-3 py-2"
+              className="text-xs sm:text-sm font-medium text-slate-300 hover:text-white px-2 sm:px-3 py-2"
             >
-              Docs &amp; API
+              Docs
             </Link>
             <Link
               href="/login"
-              className="text-sm font-medium text-slate-300 hover:text-white px-3 py-2"
+              className="text-xs sm:text-sm font-medium text-slate-300 hover:text-white px-2 sm:px-3 py-2"
             >
               Sign In
             </Link>
             <Link
               href="/signup"
-              className="text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition flex items-center gap-1.5"
+              className="text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white px-3 sm:px-4 py-2 rounded-lg transition flex items-center gap-1"
             >
-              Get Started <ArrowRight className="w-4 h-4" />
+              Get Started <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </Link>
           </div>
         </div>

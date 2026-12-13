@@ -26,6 +26,8 @@ import {
   Loader2,
   Upload,
   ShieldAlert,
+  Menu,
+  X,
 } from "lucide-react";
 
 type TabId = "overview" | "transactions" | "developers" | "branding" | "upi" | "observers";
@@ -106,6 +108,7 @@ interface DashboardState {
 export default function MerchantDashboardPage() {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("overview");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [data, setData] = useState<DashboardState | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
@@ -426,9 +429,85 @@ export default function MerchantDashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-slate-950 text-white flex flex-col shrink-0">
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row overflow-x-hidden">
+      {/* Mobile Top Header */}
+      <header className="md:hidden sticky top-0 z-30 bg-slate-950 text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <span className="font-bold text-sm truncate">{data.merchant.brand_name}</span>
+        </div>
+        <button
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          aria-label="Toggle menu"
+          className="p-2 rounded-lg bg-white/10 text-white"
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </header>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-72 h-full bg-slate-950 text-white flex flex-col p-4 space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <span className="font-bold text-sm">{data.merchant.brand_name}</span>
+              <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
+                    tab === item.id ? "bg-blue-600 text-white" : "text-slate-300"
+                  }`}
+                >
+                  <item.icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+              {data.merchant.is_super_admin && (
+                <Link
+                  href="/admin"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-300"
+                >
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>Super Admin Panel</span>
+                </Link>
+              )}
+              <Link
+                href="/docs"
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300"
+              >
+                <KeyRound className="w-4 h-4 shrink-0" />
+                <span>API Documentation</span>
+              </Link>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-2 text-xs text-slate-400 px-3 py-2.5 border-t border-white/10"
+            >
+              <LogOut className="w-4 h-4" /> Sign Out
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex w-64 bg-slate-950 text-white flex-col shrink-0">
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
@@ -484,7 +563,7 @@ export default function MerchantDashboardPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 md:p-8 max-w-6xl">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 pb-24 md:pb-8 max-w-6xl">
         {toast && (
           <div className="mb-4 p-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg">
             {toast}
@@ -589,7 +668,58 @@ export default function MerchantDashboardPage() {
               </button>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-3">
+              {data.orders.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-400">
+                  No transactions yet. Create your first order using the API!
+                </div>
+              ) : (
+                data.orders.map((o) => (
+                  <div key={o.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-base text-slate-900">
+                        ₹{(o.payable_amount_paise / 100).toFixed(2)}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          o.status === "VERIFIED"
+                            ? "bg-emerald-100 text-emerald-700"
+                            : o.status === "MANUAL_REVIEW"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {o.status}
+                      </span>
+                    </div>
+                    <div className="text-xs font-mono text-slate-500 break-all">{o.id}</div>
+                    <div className="text-xs text-slate-600 flex justify-between">
+                      <span>Mode: {o.mode.toUpperCase()}</span>
+                      <span>UTR: {o.utr || "—"}</span>
+                    </div>
+                    {["MANUAL_REVIEW", "ACTIVE", "PROCESSING"].includes(o.status) && (
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={() => reviewOrder(o.id, "approve")}
+                          className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                        </button>
+                        <button
+                          onClick={() => reviewOrder(o.id, "reject")}
+                          className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold flex items-center justify-center gap-1"
+                        >
+                          <XCircle className="w-3.5 h-3.5" /> Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
                   <tr>
@@ -745,17 +875,17 @@ export default function MerchantDashboardPage() {
                       Webhook Secret: {k.webhook_secret}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
                     <input
                       type="url"
                       value={webhookInput}
                       onChange={(e) => setWebhookInput(e.target.value)}
                       placeholder="https://yoursite.com/api/webhook"
-                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-64"
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-full sm:w-64"
                     />
                     <button
                       onClick={() => saveWebhook(k.id)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold"
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold shrink-0"
                     >
                       Save Webhook
                     </button>
@@ -1241,6 +1371,28 @@ Content-Type: application/json
           </div>
         )}
       </main>
+
+      {/* Mobile Sticky Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 h-16 px-1">
+        {[
+          { id: "overview" as TabId, label: "Home", icon: LayoutDashboard },
+          { id: "transactions" as TabId, label: "Txns", icon: ArrowLeftRight },
+          { id: "developers" as TabId, label: "Keys", icon: KeyRound },
+          { id: "upi" as TabId, label: "UPI", icon: QrCode },
+          { id: "observers" as TabId, label: "Sync", icon: Smartphone },
+        ].map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setTab(item.id)}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+              tab === item.id ? "text-blue-600" : "text-slate-500"
+            }`}
+          >
+            <item.icon className="w-5 h-5" />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

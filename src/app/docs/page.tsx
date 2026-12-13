@@ -41,9 +41,31 @@ export default function DocsPage() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-4 py-10 grid lg:grid-cols-4 gap-8">
-        {/* Sidebar TOC */}
-        <aside className="lg:col-span-1 space-y-2 text-sm lg:sticky lg:top-24 lg:self-start">
+      <div className="max-w-6xl mx-auto px-4 py-6 md:py-10 grid lg:grid-cols-4 gap-6 md:gap-8">
+        {/* Mobile Horizontal Pill TOC */}
+        <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
+          {[
+            { href: "#how-it-works", label: "How It Works" },
+            { href: "#authentication", label: "Auth" },
+            { href: "#create-order", label: "Create Order" },
+            { href: "#verify-order", label: "Verify" },
+            { href: "#web-sdk", label: "Web SDK" },
+            { href: "#mobile-apps", label: "Mobile Apps" },
+            { href: "#webhooks", label: "Webhooks" },
+            { href: "#observers", label: "Observers" },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+
+        {/* Desktop Sidebar TOC */}
+        <aside className="hidden lg:block lg:col-span-1 space-y-2 text-sm lg:sticky lg:top-24 lg:self-start">
           <div className="font-bold text-slate-900 mb-3 uppercase text-xs tracking-wider">
             Documentation
           </div>
@@ -68,7 +90,7 @@ export default function DocsPage() {
         </aside>
 
         {/* Main Docs Content */}
-        <main className="lg:col-span-3 space-y-10">
+        <main className="lg:col-span-3 min-w-0 space-y-6 md:space-y-10">
           {/* Intro */}
           <section className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200">
             <h1 className="text-3xl font-extrabold text-slate-900">

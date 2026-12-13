@@ -221,11 +221,11 @@ export default function CheckoutPage() {
 
   return (
     <div
-      className={`min-h-screen flex items-center justify-center ${
-        isEmbed ? "bg-white" : "bg-slate-100 p-4"
+      className={`min-h-screen flex items-end sm:items-center justify-center ${
+        isEmbed ? "bg-white" : "bg-slate-100 sm:p-4"
       }`}
     >
-      <div className="w-full max-w-[440px] bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+      <div className="w-full max-w-[440px] bg-white rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden border border-slate-200 min-h-[85vh] sm:min-h-0 flex flex-col justify-between">
         {/* Razorpay-style Brand Header */}
         <div
           className="p-5 text-white relative"

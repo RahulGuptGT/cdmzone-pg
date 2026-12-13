@@ -21,16 +21,20 @@ export async function GET(req: NextRequest) {
     var existing = document.getElementById("cdmzone-pg-backdrop");
     if (existing) existing.remove();
 
+    var isMobile = window.innerWidth < 640;
     var backdrop = document.createElement("div");
     backdrop.id = "cdmzone-pg-backdrop";
     backdrop.style.cssText =
       "position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,0.65);" +
-      "backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;";
+      "backdrop-filter:blur(6px);display:flex;justify-content:center;" +
+      (isMobile ? "align-items:flex-end;padding:0;" : "align-items:center;padding:16px;");
 
     var frameWrap = document.createElement("div");
     frameWrap.style.cssText =
-      "width:100%;max-width:440px;height:min(680px,92vh);background:#fff;border-radius:20px;" +
-      "overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.35);position:relative;";
+      "width:100%;max-width:440px;background:#fff;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.35);position:relative;" +
+      (isMobile
+        ? "height:90vh;border-radius:20px 20px 0 0;"
+        : "height:min(680px,92vh);border-radius:20px;");
 
     var iframe = document.createElement("iframe");
     iframe.src = GATEWAY_ORIGIN + "/pay/" + encodeURIComponent(options.order_id) + "?embed=1";
