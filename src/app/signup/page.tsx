@@ -26,6 +26,7 @@ export default function SignupPage() {
       password,
       options: {
         data: { business_name: businessName },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
