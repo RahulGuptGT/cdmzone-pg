@@ -215,6 +215,29 @@ export default function MerchantDashboardPage() {
     };
   }, [data?.merchant?.id, loadDashboard]);
 
+  // Silent 10s auto-sync in dashboard when open orders exist and email observer is connected
+  useEffect(() => {
+    const hasOpenOrders = data?.orders.some((o) =>
+      ["ACTIVE", "PROCESSING", "MANUAL_REVIEW"].includes(o.status)
+    );
+    const hasEmails = (data?.emails.length || 0) > 0;
+    if (!hasOpenOrders || !hasEmails) return;
+
+    const timer = setInterval(async () => {
+      const res = await fetch("/api/v1/observers/email-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync" }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.matched > 0) loadDashboard();
+      }
+    }, 10000);
+
+    return () => clearInterval(timer);
+  }, [data?.orders, data?.emails.length, loadDashboard]);
+
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();

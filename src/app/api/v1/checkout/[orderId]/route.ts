@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildUpiAppIntentLinks, buildUpiUri } from "@/lib/upi";
 import { dispatchMerchantWebhook } from "@/lib/webhooks";
+import { syncEmailIfDue } from "@/lib/email-observer";
 
 export async function GET(
   _req: NextRequest,
@@ -31,6 +32,26 @@ export async function GET(
       .update({ status: "EXPIRED" })
       .eq("id", order.id);
     order.status = "EXPIRED";
+  }
+
+  // Automatically sync merchant's read-only email observer every ~6s while order is open
+  if (["ACTIVE", "PROCESSING", "MANUAL_REVIEW"].includes(order.status)) {
+    try {
+      const syncRes = await syncEmailIfDue(order.merchant_id, 6000);
+      if (syncRes && syncRes.matched > 0) {
+        const { data: refreshed } = await admin
+          .from("payment_orders")
+          .select("status, utr")
+          .eq("id", order.id)
+          .single();
+        if (refreshed) {
+          order.status = refreshed.status;
+          order.utr = refreshed.utr;
+        }
+      }
+    } catch {
+      // Non-fatal: continue returning checkout state
+    }
   }
 
   const upiUri = buildUpiUri({

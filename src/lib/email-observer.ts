@@ -229,3 +229,39 @@ export async function syncEmailObserversForMerchant(merchantId?: string) {
 
   return { parsed: totalParsed, matched: totalMatched, checked: observers.length };
 }
+
+/**
+ * Automatically syncs email observers for a merchant if at least `minIntervalMs`
+ * has passed since the last sync. Safe to call on checkout polling.
+ */
+export async function syncEmailIfDue(merchantId: string, minIntervalMs = 6000) {
+  const admin = createAdminClient();
+  const { data: observers } = await admin
+    .from("observer_emails")
+    .select("id, last_synced_at")
+    .eq("merchant_id", merchantId)
+    .eq("is_active", true);
+
+  if (!observers || observers.length === 0) {
+    return null;
+  }
+
+  const now = Date.now();
+  const due = observers.some((obs) => {
+    if (!obs.last_synced_at) return true;
+    return now - new Date(obs.last_synced_at).getTime() >= minIntervalMs;
+  });
+
+  if (!due) {
+    return null;
+  }
+
+  // Stamp last_synced_at immediately to prevent concurrent overlapping syncs
+  await admin
+    .from("observer_emails")
+    .update({ last_synced_at: new Date().toISOString() })
+    .eq("merchant_id", merchantId)
+    .eq("is_active", true);
+
+  return syncEmailObserversForMerchant(merchantId);
+}
