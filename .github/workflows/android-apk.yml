@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'android-observer/**'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -31,11 +32,38 @@ jobs:
         working-directory: android-observer
         run: gradle assembleRelease
 
-      - name: Sign or Rename Unsigned APK for Distribution
+      - name: Align, Sign (v1/v2/v3), and Verify APK
         run: |
-          cp android-observer/app/build/outputs/apk/release/app-release-unsigned.apk cdmzone-observer.apk || cp android-observer/app/build/outputs/apk/release/app-release.apk cdmzone-observer.apk
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS"
 
-      - name: Create Release with APK
+          RAW_APK="android-observer/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            RAW_APK="android-observer/app/build/outputs/apk/release/app-release-unsigned.apk"
+          fi
+
+          keytool -genkeypair -v \
+            -keystore cdmzone.jks \
+            -alias cdmzone \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass cdmzone123 -keypass cdmzone123 \
+            -dname "CN=CDM Zone PG, O=CDM Zone, C=IN"
+
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$RAW_APK" cdmzone-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks cdmzone.jks \
+            --ks-pass pass:cdmzone123 \
+            --key-pass pass:cdmzone123 \
+            --ks-key-alias cdmzone \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out cdmzone-observer.apk \
+            cdmzone-aligned.apk
+
+          "$BUILD_TOOLS/apksigner" verify --verbose cdmzone-observer.apk
+
+      - name: Create Release with Signed APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0-${{ github.run_number }}
