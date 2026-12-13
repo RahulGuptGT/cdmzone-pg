@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { ShieldCheck, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 
 export default function SignupPage() {
@@ -87,6 +88,18 @@ export default function SignupPage() {
                 {error}
               </div>
             )}
+
+            <div className="mb-4">
+              <GoogleAuthButton label="Sign up with Google" />
+            </div>
+
+            <div className="relative flex py-2 items-center mb-4">
+              <div className="flex-grow border-t border-slate-200" />
+              <span className="shrink mx-3 text-xs font-medium text-slate-400 uppercase">
+                Or with email
+              </span>
+              <div className="flex-grow border-t border-slate-200" />
+            </div>
 
             <form onSubmit={handleSignup} className="space-y-4">
               <div>
