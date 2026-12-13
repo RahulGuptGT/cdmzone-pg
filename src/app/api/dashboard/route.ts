@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
           business_name: String(body.business_name || merchant.business_name).trim(),
           brand_name: String(body.brand_name || merchant.brand_name).trim(),
           primary_color: String(body.primary_color || "#2563eb").trim(),
+          checkout_theme: String(body.checkout_theme || "classic_blue").trim(),
           support_email: body.support_email ? String(body.support_email).trim() : null,
           support_phone: body.support_phone ? String(body.support_phone).trim() : null,
           logo_url: body.logo_url !== undefined ? body.logo_url : merchant.logo_url,
@@ -93,6 +94,79 @@ export async function POST(req: NextRequest) {
 
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return NextResponse.json({ merchant: data });
+    }
+
+    case "create_payment_link": {
+      const amountInr = Number(body.amount_inr || 0);
+      const amountPaise = Math.round(amountInr * 100);
+      if (!Number.isInteger(amountPaise) || amountPaise < 100) {
+        return NextResponse.json({ error: "Amount must be at least ₹1.00." }, { status: 400 });
+      }
+
+      const { data: vpas } = await admin
+        .from("merchant_vpas")
+        .select("vpa, payee_name, is_primary")
+        .eq("merchant_id", merchant.id)
+        .eq("is_active", true)
+        .order("is_primary", { ascending: false });
+
+      const selectedVpa = vpas?.[0];
+      if (!selectedVpa) {
+        return NextResponse.json(
+          { error: "Please add an active UPI ID (VPA) first." },
+          { status: 400 }
+        );
+      }
+
+      const { data: openOrders } = await admin
+        .from("payment_orders")
+        .select("payable_amount_paise")
+        .eq("merchant_id", merchant.id)
+        .in("status", ["CREATED", "ACTIVE", "PROCESSING"])
+        .gte("payable_amount_paise", amountPaise)
+        .lte("payable_amount_paise", amountPaise + 99);
+
+      const usedAmounts = new Set((openOrders || []).map((o) => Number(o.payable_amount_paise)));
+      let payableAmountPaise = amountPaise;
+      while (usedAmounts.has(payableAmountPaise) && payableAmountPaise < amountPaise + 99) {
+        payableAmountPaise += 1;
+      }
+
+      const orderId = generateOrderId();
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      const { data: order, error } = await admin
+        .from("payment_orders")
+        .insert({
+          id: orderId,
+          merchant_id: merchant.id,
+          mode: "live",
+          amount_paise: amountPaise,
+          payable_amount_paise: payableAmountPaise,
+          currency: "INR",
+          vpa_used: selectedVpa.vpa,
+          payee_name: selectedVpa.payee_name || merchant.brand_name,
+          description: String(body.remarks || "Payment Link").trim(),
+          customer_name: body.customer_name ? String(body.customer_name).trim() : null,
+          customer_phone: body.customer_phone ? String(body.customer_phone).trim() : null,
+          status: "ACTIVE",
+          metadata: { source: "payment_link" },
+          expires_at: expiresAt,
+        })
+        .select("*")
+        .single();
+
+      if (error || !order) {
+        return NextResponse.json({ error: error?.message || "Failed to create link" }, { status: 500 });
+      }
+
+      const appOrigin =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        `${req.nextUrl.protocol}//${req.nextUrl.host}`;
+
+      return NextResponse.json({
+        order,
+        payment_url: `${appOrigin}/pay/${order.id}`,
+      });
     }
 
     case "create_api_key": {

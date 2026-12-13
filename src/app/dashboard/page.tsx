@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/client";
+import { CHECKOUT_THEMES, type CheckoutThemeId } from "@/lib/checkout-themes";
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -28,9 +29,18 @@ import {
   ShieldAlert,
   Menu,
   X,
+  Link2,
+  Search,
 } from "lucide-react";
 
-type TabId = "overview" | "transactions" | "developers" | "branding" | "upi" | "observers";
+type TabId =
+  | "overview"
+  | "transactions"
+  | "links"
+  | "developers"
+  | "branding"
+  | "upi"
+  | "observers";
 
 interface DashboardState {
   merchant: {
@@ -41,6 +51,7 @@ interface DashboardState {
     brand_name: string;
     logo_url: string | null;
     primary_color: string;
+    checkout_theme?: string;
     support_email: string | null;
     support_phone: string | null;
     is_super_admin: boolean;
@@ -126,10 +137,22 @@ export default function MerchantDashboardPage() {
     business_name: "",
     brand_name: "",
     primary_color: "#2563eb",
+    checkout_theme: "classic_blue",
     support_email: "",
     support_phone: "",
   });
   const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const [txDateFilter, setTxDateFilter] = useState<"all" | "today" | "7d" | "30d">("all");
+  const [txSearch, setTxSearch] = useState("");
+  const [linkForm, setLinkForm] = useState({
+    customer_name: "",
+    customer_phone: "",
+    amount_inr: "",
+    remarks: "",
+  });
+  const [generatedLink, setGeneratedLink] = useState("");
+  const [creatingLink, setCreatingLink] = useState(false);
 
   const [emailForm, setEmailForm] = useState({
     email_address: "",
@@ -160,6 +183,7 @@ export default function MerchantDashboardPage() {
         business_name: json.merchant.business_name,
         brand_name: json.merchant.brand_name,
         primary_color: json.merchant.primary_color || "#2563eb",
+        checkout_theme: json.merchant.checkout_theme || "classic_blue",
         support_email: json.merchant.support_email || "",
         support_phone: json.merchant.support_phone || "",
       });
@@ -487,6 +511,47 @@ export default function MerchantDashboardPage() {
     }
   }
 
+  async function createPaymentLink(e: React.FormEvent) {
+    e.preventDefault();
+    setCreatingLink(true);
+    const res = await fetch("/api/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "create_payment_link", ...linkForm }),
+    });
+    const json = await res.json();
+    setCreatingLink(false);
+    if (res.ok && json.payment_url) {
+      setGeneratedLink(json.payment_url);
+      setLinkForm({ customer_name: "", customer_phone: "", amount_inr: "", remarks: "" });
+      showToast("Payment Link created!");
+      loadDashboard();
+    } else {
+      showToast(json.error || "Failed to create Payment Link");
+    }
+  }
+
+  function exportTransactionsCsv(rows: DashboardState["orders"]) {
+    const header = ["Order ID", "Amount INR", "Mode", "Status", "UTR", "Verified By", "Created At"];
+    const lines = rows.map((o) => [
+      o.id,
+      (o.payable_amount_paise / 100).toFixed(2),
+      o.mode,
+      o.status,
+      o.utr || "",
+      o.verified_by || "",
+      o.created_at,
+    ]);
+    const csv = [header, ...lines].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cdmzone-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   if (loading || !data) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -503,11 +568,34 @@ export default function MerchantDashboardPage() {
   const navItems: Array<{ id: TabId; label: string; icon: typeof LayoutDashboard }> = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "transactions", label: "Transactions", icon: ArrowLeftRight },
+    { id: "links", label: "Payment Links", icon: Link2 },
     { id: "developers", label: "API Keys & SDKs", icon: KeyRound },
-    { id: "branding", label: "Branding & Logo", icon: Palette },
+    { id: "branding", label: "Checkout Studio", icon: Palette },
     { id: "upi", label: "UPI IDs (VPAs)", icon: QrCode },
     { id: "observers", label: "Email & Android APK", icon: Smartphone },
   ];
+
+  const filteredOrders = data.orders.filter((o) => {
+    const q = txSearch.trim().toLowerCase();
+    if (q) {
+      const hit =
+        o.id.toLowerCase().includes(q) ||
+        (o.utr || "").toLowerCase().includes(q) ||
+        o.status.toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+    if (txDateFilter === "all") return true;
+    const createdMs = new Date(o.created_at).getTime();
+    const now = Date.now();
+    if (txDateFilter === "today") {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      return createdMs >= start.getTime();
+    }
+    if (txDateFilter === "7d") return now - createdMs <= 7 * 86400000;
+    if (txDateFilter === "30d") return now - createdMs <= 30 * 86400000;
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row overflow-x-hidden">
@@ -745,30 +833,74 @@ export default function MerchantDashboardPage() {
 
         {/* TRANSACTIONS TAB */}
         {tab === "transactions" && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">Live Transactions</h1>
                 <p className="text-sm text-slate-500">
-                  Track payments, verify UTR claims, and inspect webhook deliveries.
+                  Filter orders, export CSV ledgers, verify UTRs, and inspect webhooks.
                 </p>
               </div>
-              <button
-                onClick={loadDashboard}
-                className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => exportTransactionsCsv(filteredOrders)}
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5 text-blue-600" /> Export CSV
+                </button>
+                <button
+                  onClick={loadDashboard}
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Filters & Search */}
+            <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "today", label: "Today" },
+                    { id: "7d", label: "Last 7 Days" },
+                    { id: "30d", label: "Last 30 Days" },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setTxDateFilter(p.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      txDateFilter === p.id
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Search Order ID, UTR, Status..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
             </div>
 
             {/* Mobile Card List */}
             <div className="md:hidden space-y-3">
-              {data.orders.length === 0 ? (
+              {filteredOrders.length === 0 ? (
                 <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-400">
-                  No transactions yet. Create your first order using the API!
+                  No matching transactions found.
                 </div>
               ) : (
-                data.orders.map((o) => (
+                filteredOrders.map((o) => (
                   <div key={o.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-base text-slate-900">
@@ -825,14 +957,14 @@ export default function MerchantDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.orders.length === 0 ? (
+                  {filteredOrders.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                        No transactions yet. Create your first order using the API!
+                        No matching transactions found.
                       </td>
                     </tr>
                   ) : (
-                    data.orders.map((o) => (
+                    filteredOrders.map((o) => (
                       <tr key={o.id}>
                         <td className="px-4 py-3 font-mono text-xs">{o.id}</td>
                         <td className="px-4 py-3 font-semibold">
@@ -887,6 +1019,147 @@ export default function MerchantDashboardPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* Webhook Delivery Logs */}
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-200 font-bold text-sm text-slate-900">
+                Recent Webhook Deliveries
+              </div>
+              <div className="divide-y divide-slate-100 text-xs">
+                {data.webhooks.length === 0 ? (
+                  <div className="p-5 text-center text-slate-400">
+                    No webhook deliveries logged yet.
+                  </div>
+                ) : (
+                  data.webhooks.map((w) => (
+                    <div key={w.id} className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-900">{w.event}</span>
+                        <span className="ml-2 font-mono text-slate-500">{w.order_id}</span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded font-semibold shrink-0 ${
+                          w.http_status && w.http_status >= 200 && w.http_status < 300
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-rose-100 text-rose-700"
+                        }`}
+                      >
+                        HTTP {w.http_status || 0}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PAYMENT LINKS TAB */}
+        {tab === "links" && (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">No-Code Payment Links</h1>
+              <p className="text-sm text-slate-500">
+                Generate instant UPI payment links to share on WhatsApp, Instagram, or SMS without
+                writing any code.
+              </p>
+            </div>
+
+            <form
+              onSubmit={createPaymentLink}
+              className="bg-white p-6 rounded-xl border border-slate-200 grid sm:grid-cols-2 gap-4"
+            >
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Amount (INR ₹) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  required
+                  value={linkForm.amount_inr}
+                  onChange={(e) => setLinkForm({ ...linkForm, amount_inr: e.target.value })}
+                  placeholder="499"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Purpose / Remarks
+                </label>
+                <input
+                  type="text"
+                  value={linkForm.remarks}
+                  onChange={(e) => setLinkForm({ ...linkForm, remarks: e.target.value })}
+                  placeholder="e.g. Course Fee / Order #102"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Customer Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={linkForm.customer_name}
+                  onChange={(e) => setLinkForm({ ...linkForm, customer_name: e.target.value })}
+                  placeholder="Rahul"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Customer Mobile (Optional)
+                </label>
+                <input
+                  type="tel"
+                  value={linkForm.customer_phone}
+                  onChange={(e) => setLinkForm({ ...linkForm, customer_phone: e.target.value })}
+                  placeholder="9876543210"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={creatingLink}
+                  className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-60"
+                >
+                  <Link2 className="w-4 h-4" />
+                  {creatingLink ? "Generating..." : "Create Shareable Payment Link"}
+                </button>
+              </div>
+            </form>
+
+            {generatedLink && (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+                <div className="text-xs font-bold text-emerald-900">
+                  Payment Link Ready! Share with your customer:
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="flex-1 min-w-0 bg-white px-3 py-2 rounded-lg border border-emerald-200 text-xs font-mono truncate">
+                    {generatedLink}
+                  </code>
+                  <button
+                    onClick={() => copyValue(generatedLink)}
+                    className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Please complete your UPI payment here: ${generatedLink}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
+                  >
+                    Share on WhatsApp
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1089,8 +1362,31 @@ Content-Type: application/json
                 </div>
 
                 <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-2">
+                    Checkout Theme (Customer View)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {Object.values(CHECKOUT_THEMES).map((t) => (
+                      <button
+                        type="button"
+                        key={t.id}
+                        onClick={() => setBrandForm({ ...brandForm, checkout_theme: t.id })}
+                        className={`p-2.5 rounded-xl border text-left transition ${
+                          brandForm.checkout_theme === t.id
+                            ? "border-blue-600 bg-blue-50/70 ring-1 ring-blue-600"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-semibold text-xs text-slate-900">{t.name}</div>
+                        <div className="text-[11px] text-slate-500 line-clamp-1">{t.description}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Primary Theme Color
+                    Primary Theme Color (Classic Blue)
                   </label>
                   <div className="flex items-center gap-3">
                     <input
@@ -1121,33 +1417,48 @@ Content-Type: application/json
               </form>
 
               {/* Live Preview */}
-              <div className="bg-slate-200/70 p-6 rounded-xl flex items-center justify-center">
-                <div className="w-full max-w-xs bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
-                  <div
-                    className="p-4 text-white flex items-center gap-3"
-                    style={{ backgroundColor: brandForm.primary_color }}
-                  >
-                    {data.merchant.logo_url ? (
-                      <img
-                        src={data.merchant.logo_url}
-                        alt="Preview"
-                        className="w-10 h-10 rounded-lg bg-white object-contain p-1"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center font-bold">
-                        {brandForm.brand_name.slice(0, 2).toUpperCase() || "CZ"}
+              {(() => {
+                const previewTheme =
+                  CHECKOUT_THEMES[brandForm.checkout_theme as CheckoutThemeId] ||
+                  CHECKOUT_THEMES.classic_blue;
+                return (
+                  <div className="bg-slate-200/70 p-6 rounded-xl flex items-center justify-center">
+                    <div
+                      className={`w-full max-w-xs ${previewTheme.containerClass} rounded-2xl shadow-xl overflow-hidden border border-slate-200`}
+                    >
+                      <div
+                        className={`p-4 flex items-center gap-3 ${previewTheme.headerClass}`}
+                        style={
+                          previewTheme.usePrimaryColor
+                            ? { backgroundColor: brandForm.primary_color }
+                            : undefined
+                        }
+                      >
+                        {data.merchant.logo_url ? (
+                          <img
+                            src={data.merchant.logo_url}
+                            alt="Preview"
+                            className="w-10 h-10 rounded-lg bg-white object-contain p-1"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center font-bold">
+                            {brandForm.brand_name.slice(0, 2).toUpperCase() || "CZ"}
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-bold text-sm">
+                            {brandForm.brand_name || "Your Brand"}
+                          </div>
+                          <div className="text-xs opacity-80">₹499.00 • {previewTheme.name}</div>
+                        </div>
                       </div>
-                    )}
-                    <div>
-                      <div className="font-bold text-sm">{brandForm.brand_name || "Your Brand"}</div>
-                      <div className="text-xs text-white/80">₹499.00</div>
+                      <div className="p-5 text-center text-xs text-slate-500">
+                        Live Customer View Preview
+                      </div>
                     </div>
                   </div>
-                  <div className="p-5 text-center text-xs text-slate-400">
-                    Live Checkout Header Preview
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
             </div>
           </div>
         )}

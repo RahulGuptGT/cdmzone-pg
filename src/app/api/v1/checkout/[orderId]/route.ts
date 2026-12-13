@@ -14,7 +14,7 @@ export async function GET(
 
   const { data: order } = await admin
     .from("payment_orders")
-    .select("*, merchants(brand_name, logo_url, primary_color, support_email, support_phone)")
+    .select("*, merchants(brand_name, logo_url, primary_color, checkout_theme, support_email, support_phone)")
     .eq("id", orderId)
     .single();
 

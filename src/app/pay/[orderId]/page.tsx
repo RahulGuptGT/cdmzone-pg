@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { CHECKOUT_THEMES, type CheckoutThemeId } from "@/lib/checkout-themes";
 import {
   ShieldCheck,
   Copy,
@@ -45,6 +46,7 @@ interface CheckoutData {
     brand_name: string;
     logo_url: string | null;
     primary_color: string;
+    checkout_theme?: string;
     support_email: string | null;
     support_phone: string | null;
   };
@@ -326,6 +328,8 @@ export default function CheckoutPage() {
   }
 
   const brandColor = data.merchant?.primary_color || "#2563eb";
+  const themeId = (data.merchant?.checkout_theme || "classic_blue") as CheckoutThemeId;
+  const theme = CHECKOUT_THEMES[themeId] || CHECKOUT_THEMES.classic_blue;
   const inrAmount = (data.payable_amount_paise / 100).toFixed(2);
   const mins = Math.floor(secondsLeft / 60);
   const secs = String(secondsLeft % 60).padStart(2, "0");
@@ -379,9 +383,14 @@ export default function CheckoutPage() {
         isEmbed ? "bg-white" : "bg-slate-100 sm:p-4"
       }`}
     >
-      <div className="w-full max-w-[440px] bg-slate-50 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border border-slate-200 min-h-[88vh] sm:min-h-0 flex flex-col">
+      <div
+        className={`w-full max-w-[440px] ${theme.containerClass} rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border border-slate-200 min-h-[88vh] sm:min-h-0 flex flex-col`}
+      >
         {/* Razorpay-style Brand Header + Price Summary Card */}
-        <div className="p-5 pb-4 text-white" style={{ backgroundColor: brandColor }}>
+        <div
+          className={`p-5 pb-4 ${theme.headerClass}`}
+          style={theme.usePrimaryColor ? { backgroundColor: brandColor } : undefined}
+        >
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3 min-w-0">
               {data.merchant?.logo_url ? (
