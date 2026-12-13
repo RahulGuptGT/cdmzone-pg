@@ -47,6 +47,43 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = createAdminClient();
+    const idempotencyKey = req.headers.get("idempotency-key")?.trim() || null;
+
+    if (idempotencyKey) {
+      const { data: existingOrder } = await admin
+        .from("payment_orders")
+        .select("*")
+        .eq("merchant_id", keyRow.merchant_id)
+        .eq("idempotency_key", idempotencyKey)
+        .single();
+
+      if (existingOrder) {
+        const upiIntentUrl = buildUpiUri({
+          vpa: existingOrder.vpa_used || "test@cdmzone",
+          payeeName: existingOrder.payee_name || "Merchant",
+          amountPaise: existingOrder.payable_amount_paise,
+          orderId: existingOrder.id,
+          note: existingOrder.description || "Order Payment",
+        });
+        const appOrigin =
+          process.env.NEXT_PUBLIC_APP_URL ||
+          `${req.nextUrl.protocol}//${req.nextUrl.host}`;
+        return NextResponse.json({
+          id: existingOrder.id,
+          mode: existingOrder.mode,
+          amount_paise: existingOrder.amount_paise,
+          payable_amount_paise: existingOrder.payable_amount_paise,
+          currency: existingOrder.currency,
+          status: existingOrder.status,
+          vpa: existingOrder.vpa_used,
+          upi_intent_url: upiIntentUrl,
+          checkout_url: `${appOrigin}/pay/${existingOrder.id}`,
+          expires_at: existingOrder.expires_at,
+          idempotent_replay: true,
+        });
+      }
+    }
+
     const { data: merchant } = await admin
       .from("merchants")
       .select("id, brand_name, status")
@@ -112,6 +149,7 @@ export async function POST(req: NextRequest) {
         customer_phone: body.customer?.phone || null,
         return_url: body.return_url || null,
         status: "ACTIVE",
+        idempotency_key: idempotencyKey,
         metadata: body.metadata || {},
         expires_at: expiresAt,
       })
