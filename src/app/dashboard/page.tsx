@@ -1270,9 +1270,8 @@ Content-Type: application/json
                     </div>
                   </div>
                   <a
-                    href="https://github.com/RahulGuptGT/cdmzone-pg/releases/latest/download/cdmzone-observer.apk"
-                    target="_blank"
-                    rel="noreferrer"
+                    href="https://nqdflwxpsiuwutpalklt.supabase.co/storage/v1/object/public/apk-releases/cdmzone-observer.apk?download=cdmzone-observer.apk"
+                    download="cdmzone-observer.apk"
                     className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" /> Download APK
