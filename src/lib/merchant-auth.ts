@@ -11,6 +11,7 @@ export interface MerchantRecord {
   logo_url: string | null;
   primary_color: string;
   checkout_theme?: string;
+  enabled_upi_apps?: Record<string, boolean>;
   support_email: string | null;
   support_phone: string | null;
   is_super_admin: boolean;

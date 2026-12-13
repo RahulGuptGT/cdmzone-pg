@@ -84,6 +84,10 @@ export async function POST(req: NextRequest) {
           brand_name: String(body.brand_name || merchant.brand_name).trim(),
           primary_color: String(body.primary_color || "#2563eb").trim(),
           checkout_theme: String(body.checkout_theme || "classic_blue").trim(),
+          enabled_upi_apps:
+            body.enabled_upi_apps && typeof body.enabled_upi_apps === "object"
+              ? body.enabled_upi_apps
+              : undefined,
           support_email: body.support_email ? String(body.support_email).trim() : null,
           support_phone: body.support_phone ? String(body.support_phone).trim() : null,
           logo_url: body.logo_url !== undefined ? body.logo_url : merchant.logo_url,

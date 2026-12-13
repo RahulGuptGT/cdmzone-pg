@@ -46,6 +46,7 @@ interface CheckoutData {
     logo_url: string | null;
     primary_color: string;
     checkout_theme?: string;
+    enabled_upi_apps?: Record<string, boolean>;
     support_email: string | null;
     support_phone: string | null;
   };
@@ -565,30 +566,47 @@ export default function CheckoutPage() {
                           Scan with GPay, PhonePe, Paytm, BHIM or any UPI App
                         </p>
 
-                        <div className="w-full mt-3 pt-2.5 border-t border-slate-200/70">
-                          <div className="text-[11px] font-semibold text-slate-500 mb-2 flex items-center justify-center gap-1">
-                            <Smartphone className="w-3.5 h-3.5 text-blue-600" />
-                            Pay via UPI App
-                          </div>
-                          <div className="grid grid-cols-4 gap-2">
-                            {[
-                              { name: "GPay", dot: "bg-blue-500" },
-                              { name: "PhonePe", dot: "bg-purple-600" },
-                              { name: "Paytm", dot: "bg-sky-500" },
-                              { name: "BHIM", dot: "bg-emerald-600" },
-                            ].map((app) => (
-                              <button
-                                key={app.name}
-                                type="button"
-                                onClick={() => shareQrToUpiApp(app.name)}
-                                className="py-2 px-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/60 text-xs font-bold text-slate-800 flex flex-col items-center justify-center gap-1 shadow-2xs transition active:scale-95"
-                              >
-                                <span className={`w-2 h-2 rounded-full ${app.dot}`} />
-                                <span>{app.name}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        {(() => {
+                          const enabled = data.merchant?.enabled_upi_apps || {
+                            gpay: true,
+                            paytm: true,
+                            fampay: true,
+                            bhim: true,
+                            phonepe: false,
+                            mobikwik: false,
+                          };
+                          const visibleApps = [
+                            { id: "gpay", name: "GPay", dot: "bg-blue-500" },
+                            { id: "paytm", name: "Paytm", dot: "bg-sky-500" },
+                            { id: "fampay", name: "FamPay", dot: "bg-amber-500" },
+                            { id: "bhim", name: "BHIM", dot: "bg-emerald-600" },
+                            { id: "phonepe", name: "PhonePe", dot: "bg-purple-600" },
+                            { id: "mobikwik", name: "MobiKwik", dot: "bg-indigo-600" },
+                          ].filter((app) => enabled[app.id]);
+
+                          if (visibleApps.length === 0) return null;
+                          return (
+                            <div className="w-full mt-3 pt-2.5 border-t border-slate-200/70">
+                              <div className="text-[11px] font-semibold text-slate-500 mb-2 flex items-center justify-center gap-1">
+                                <Smartphone className="w-3.5 h-3.5 text-blue-600" />
+                                Pay via UPI App
+                              </div>
+                              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                {visibleApps.map((app) => (
+                                  <button
+                                    key={app.id}
+                                    type="button"
+                                    onClick={() => shareQrToUpiApp(app.name)}
+                                    className="py-2 px-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/60 text-xs font-bold text-slate-800 flex flex-col items-center justify-center gap-1 shadow-2xs transition active:scale-95"
+                                  >
+                                    <span className={`w-2 h-2 rounded-full ${app.dot}`} />
+                                    <span>{app.name}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
                           <button

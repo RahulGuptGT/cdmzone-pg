@@ -52,6 +52,7 @@ interface DashboardState {
     logo_url: string | null;
     primary_color: string;
     checkout_theme?: string;
+    enabled_upi_apps?: Record<string, boolean>;
     support_email: string | null;
     support_phone: string | null;
     is_super_admin: boolean;
@@ -138,6 +139,14 @@ export default function MerchantDashboardPage() {
     brand_name: "",
     primary_color: "#2563eb",
     checkout_theme: "classic_blue",
+    enabled_upi_apps: {
+      gpay: true,
+      paytm: true,
+      fampay: true,
+      bhim: true,
+      phonepe: false,
+      mobikwik: false,
+    } as Record<string, boolean>,
     support_email: "",
     support_phone: "",
   });
@@ -184,6 +193,14 @@ export default function MerchantDashboardPage() {
         brand_name: json.merchant.brand_name,
         primary_color: json.merchant.primary_color || "#2563eb",
         checkout_theme: json.merchant.checkout_theme || "classic_blue",
+        enabled_upi_apps: json.merchant.enabled_upi_apps || {
+          gpay: true,
+          paytm: true,
+          fampay: true,
+          bhim: true,
+          phonepe: false,
+          mobikwik: false,
+        },
         support_email: json.merchant.support_email || "",
         support_phone: json.merchant.support_phone || "",
       });
@@ -1381,6 +1398,47 @@ Content-Type: application/json
                         <div className="text-[11px] text-slate-500 line-clamp-1">{t.description}</div>
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-2">
+                    Visible UPI App Buttons (Share QR)
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: "gpay", label: "Google Pay" },
+                      { id: "paytm", label: "Paytm" },
+                      { id: "fampay", label: "FamPay" },
+                      { id: "bhim", label: "BHIM" },
+                      { id: "phonepe", label: "PhonePe" },
+                      { id: "mobikwik", label: "MobiKwik" },
+                    ].map((app) => {
+                      const active = Boolean(brandForm.enabled_upi_apps?.[app.id]);
+                      return (
+                        <button
+                          key={app.id}
+                          type="button"
+                          onClick={() =>
+                            setBrandForm({
+                              ...brandForm,
+                              enabled_upi_apps: {
+                                ...brandForm.enabled_upi_apps,
+                                [app.id]: !active,
+                              },
+                            })
+                          }
+                          className={`px-3 py-2 rounded-lg border text-xs font-semibold flex items-center justify-between transition ${
+                            active
+                              ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                              : "border-slate-200 bg-slate-50 text-slate-500"
+                          }`}
+                        >
+                          <span>{app.label}</span>
+                          <span>{active ? "ON" : "OFF"}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
