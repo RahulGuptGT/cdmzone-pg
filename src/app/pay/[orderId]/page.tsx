@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Share2,
   RefreshCw,
   XCircle,
   Loader2,
@@ -167,28 +168,81 @@ export default function CheckoutPage() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  function downloadQrPng() {
-    if (!data?.qr_svg) return;
-    const svgBlob = new Blob([data.qr_svg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, 512, 512);
-        ctx.drawImage(img, 32, 32, 448, 448);
-        const link = document.createElement("a");
-        link.download = `upi-qr-${data.id}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
+  function renderQrPngBlob(): Promise<Blob | null> {
+    return new Promise((resolve) => {
+      if (!data?.qr_svg) return resolve(null);
+      const svgBlob = new Blob([data.qr_svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 600;
+        canvas.height = 660;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, 600, 660);
+          ctx.drawImage(img, 40, 24, 520, 520);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 24px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            `Pay ₹${(data.payable_amount_paise / 100).toFixed(2)} • ${data.merchant?.brand_name || "CDM Zone"}`,
+            300,
+            585
+          );
+          ctx.fillStyle = "#64748b";
+          ctx.font = "16px monospace";
+          ctx.fillText(data.vpa, 300, 620);
+          canvas.toBlob((blob) => {
+            URL.revokeObjectURL(url);
+            resolve(blob);
+          }, "image/png");
+        } else {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    });
+  }
+
+  async function downloadQrPng() {
+    const blob = await renderQrPngBlob();
+    if (!blob || !data) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.download = `upi-qr-${data.id}.png`;
+    link.href = url;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function shareQrToUpiApp() {
+    const blob = await renderQrPngBlob();
+    if (!blob || !data) return;
+    const file = new File([blob], `upi-qr-${data.id}.png`, { type: "image/png" });
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" &&
+      (!navigator.canShare || navigator.canShare({ files: [file] }))
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Pay ₹${(data.payable_amount_paise / 100).toFixed(2)} via UPI`,
+          text: `Scan this UPI QR in GPay, PhonePe, or Paytm`,
+        });
+        return;
+      } catch {
+        // User cancelled or share not permitted; fall back to download
       }
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+    }
+    await downloadQrPng();
   }
 
   async function submitUtr(e: React.FormEvent) {
@@ -510,7 +564,17 @@ export default function CheckoutPage() {
                           Scan with GPay, PhonePe, Paytm, BHIM or any UPI App
                         </p>
 
-                        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={shareQrToUpiApp}
+                          className="mt-3 w-full py-2.5 px-4 rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 transition"
+                          style={{ backgroundColor: brandColor }}
+                        >
+                          <Share2 className="w-4 h-4" />
+                          Pay with GPay / PhonePe / Paytm (Share QR)
+                        </button>
+
+                        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                           <button
                             type="button"
                             onClick={downloadQrPng}
