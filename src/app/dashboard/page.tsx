@@ -1407,12 +1407,12 @@ Content-Type: application/json
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {[
-                      { id: "gpay", label: "Google Pay" },
-                      { id: "paytm", label: "Paytm" },
-                      { id: "fampay", label: "FamPay" },
-                      { id: "bhim", label: "BHIM" },
-                      { id: "phonepe", label: "PhonePe" },
-                      { id: "mobikwik", label: "MobiKwik" },
+                      { id: "gpay", label: "Google Pay", icon: "/icons/gpay.png" },
+                      { id: "paytm", label: "Paytm", icon: "/icons/paytm.png" },
+                      { id: "fampay", label: "FamPay", icon: "/icons/fampay.svg" },
+                      { id: "bhim", label: "BHIM", icon: "/icons/bhim.png" },
+                      { id: "phonepe", label: "PhonePe", icon: "/icons/phonepe.png" },
+                      { id: "mobikwik", label: "MobiKwik", icon: "/icons/mobikwik.svg" },
                     ].map((app) => {
                       const active = Boolean(brandForm.enabled_upi_apps?.[app.id]);
                       return (
@@ -1434,7 +1434,10 @@ Content-Type: application/json
                               : "border-slate-200 bg-slate-50 text-slate-500"
                           }`}
                         >
-                          <span>{app.label}</span>
+                          <span className="flex items-center gap-2">
+                            <img src={app.icon} alt={app.label} className="w-4 h-4 object-contain rounded" />
+                            {app.label}
+                          </span>
                           <span>{active ? "ON" : "OFF"}</span>
                         </button>
                       );

@@ -576,12 +576,12 @@ export default function CheckoutPage() {
                             mobikwik: false,
                           };
                           const visibleApps = [
-                            { id: "gpay", name: "GPay", dot: "bg-blue-500" },
-                            { id: "paytm", name: "Paytm", dot: "bg-sky-500" },
-                            { id: "fampay", name: "FamPay", dot: "bg-amber-500" },
-                            { id: "bhim", name: "BHIM", dot: "bg-emerald-600" },
-                            { id: "phonepe", name: "PhonePe", dot: "bg-purple-600" },
-                            { id: "mobikwik", name: "MobiKwik", dot: "bg-indigo-600" },
+                            { id: "gpay", name: "GPay", icon: "/icons/gpay.png" },
+                            { id: "paytm", name: "Paytm", icon: "/icons/paytm.png" },
+                            { id: "fampay", name: "FamPay", icon: "/icons/fampay.svg" },
+                            { id: "bhim", name: "BHIM", icon: "/icons/bhim.png" },
+                            { id: "phonepe", name: "PhonePe", icon: "/icons/phonepe.png" },
+                            { id: "mobikwik", name: "MobiKwik", icon: "/icons/mobikwik.svg" },
                           ].filter((app) => enabled[app.id]);
 
                           if (visibleApps.length === 0) return null;
@@ -597,9 +597,13 @@ export default function CheckoutPage() {
                                     key={app.id}
                                     type="button"
                                     onClick={() => shareQrToUpiApp(app.name)}
-                                    className="py-2 px-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/60 text-xs font-bold text-slate-800 flex flex-col items-center justify-center gap-1 shadow-2xs transition active:scale-95"
+                                    className="py-2.5 px-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/60 text-xs font-bold text-slate-800 flex flex-col items-center justify-center gap-1.5 shadow-2xs transition active:scale-95"
                                   >
-                                    <span className={`w-2 h-2 rounded-full ${app.dot}`} />
+                                    <img
+                                      src={app.icon}
+                                      alt={app.name}
+                                      className="w-7 h-7 object-contain rounded-md"
+                                    />
                                     <span>{app.name}</span>
                                   </button>
                                 ))}
