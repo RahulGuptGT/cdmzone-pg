@@ -18,7 +18,6 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
-  Share2,
   RefreshCw,
   XCircle,
   Loader2,
@@ -224,7 +223,7 @@ export default function CheckoutPage() {
     URL.revokeObjectURL(url);
   }
 
-  async function shareQrToUpiApp() {
+  async function shareQrToUpiApp(appName = "UPI App") {
     const blob = await renderQrPngBlob();
     if (!blob || !data) return;
     const file = new File([blob], `upi-qr-${data.id}.png`, { type: "image/png" });
@@ -236,8 +235,8 @@ export default function CheckoutPage() {
       try {
         await navigator.share({
           files: [file],
-          title: `Pay ₹${(data.payable_amount_paise / 100).toFixed(2)} via UPI`,
-          text: `Scan this UPI QR in GPay, PhonePe, or Paytm`,
+          title: `Pay ₹${(data.payable_amount_paise / 100).toFixed(2)} via ${appName}`,
+          text: `Select ${appName} to scan & pay`,
         });
         return;
       } catch {
@@ -340,13 +339,6 @@ export default function CheckoutPage() {
     subtitle: string;
     icon: typeof CreditCard;
   }> = [
-    {
-      id: "upi_intent",
-      title: "UPI App Intent (GPay / PhonePe)",
-      subtitle:
-        "Direct UPI App Intent — Coming Soon (Requires NPCI Verified Merchant VPA). Please scan or save the UPI QR Code for instant payment.",
-      icon: Smartphone,
-    },
     {
       id: "card",
       title: "Pay Via Card",
@@ -573,17 +565,32 @@ export default function CheckoutPage() {
                           Scan with GPay, PhonePe, Paytm, BHIM or any UPI App
                         </p>
 
-                        <button
-                          type="button"
-                          onClick={shareQrToUpiApp}
-                          className="mt-3 w-full py-2.5 px-4 rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 transition"
-                          style={{ backgroundColor: brandColor }}
-                        >
-                          <Share2 className="w-4 h-4" />
-                          Pay with GPay / PhonePe / Paytm (Share QR)
-                        </button>
+                        <div className="w-full mt-3 pt-2.5 border-t border-slate-200/70">
+                          <div className="text-[11px] font-semibold text-slate-500 mb-2 flex items-center justify-center gap-1">
+                            <Smartphone className="w-3.5 h-3.5 text-blue-600" />
+                            Pay via UPI App
+                          </div>
+                          <div className="grid grid-cols-4 gap-2">
+                            {[
+                              { name: "GPay", dot: "bg-blue-500" },
+                              { name: "PhonePe", dot: "bg-purple-600" },
+                              { name: "Paytm", dot: "bg-sky-500" },
+                              { name: "BHIM", dot: "bg-emerald-600" },
+                            ].map((app) => (
+                              <button
+                                key={app.name}
+                                type="button"
+                                onClick={() => shareQrToUpiApp(app.name)}
+                                className="py-2 px-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/60 text-xs font-bold text-slate-800 flex flex-col items-center justify-center gap-1 shadow-2xs transition active:scale-95"
+                              >
+                                <span className={`w-2 h-2 rounded-full ${app.dot}`} />
+                                <span>{app.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
 
-                        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
                           <button
                             type="button"
                             onClick={downloadQrPng}
