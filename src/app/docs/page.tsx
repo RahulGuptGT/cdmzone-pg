@@ -19,9 +19,11 @@ export default function DocsPage() {
       <header className="bg-slate-950 text-white border-b border-white/10 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
+            <img
+              src="/cdmzone-logo.png"
+              alt="CDM Zone"
+              className="w-8 h-8 rounded-lg bg-white object-contain p-0.5"
+            />
             <span className="font-bold">CDM Zone PG — Developer Docs</span>
             <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
               v1.0

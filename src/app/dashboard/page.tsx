@@ -433,9 +433,11 @@ export default function MerchantDashboardPage() {
       {/* Mobile Top Header */}
       <header className="md:hidden sticky top-0 z-30 bg-slate-950 text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
+          <img
+            src={data.merchant.logo_url || "/cdmzone-logo.png"}
+            alt={data.merchant.brand_name}
+            className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shrink-0"
+          />
           <span className="font-bold text-sm truncate">{data.merchant.brand_name}</span>
         </div>
         <button
@@ -509,9 +511,11 @@ export default function MerchantDashboardPage() {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 bg-slate-950 text-white flex-col shrink-0">
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
+          <img
+            src={data.merchant.logo_url || "/cdmzone-logo.png"}
+            alt={data.merchant.brand_name}
+            className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shrink-0"
+          />
           <div className="min-w-0">
             <div className="font-bold text-sm truncate">{data.merchant.brand_name}</div>
             <div className="text-[11px] text-slate-400">pg.cdmzone.in</div>

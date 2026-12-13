@@ -50,9 +50,11 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-100">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+          <img
+            src="/cdmzone-logo.png"
+            alt="CDM Zone"
+            className="w-11 h-11 rounded-xl bg-white border border-slate-200 object-contain p-0.5 shadow-sm"
+          />
           <div>
             <h1 className="text-xl font-bold text-slate-900">CDM Zone PG</h1>
             <p className="text-xs text-slate-500">pg.cdmzone.in • Merchant Onboarding</p>

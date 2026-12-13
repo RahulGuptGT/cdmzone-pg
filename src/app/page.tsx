@@ -18,9 +18,11 @@ export default function HomePage() {
       <header className="border-b border-white/10 bg-slate-950/80 backdrop-blur sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
+            <img
+              src="/cdmzone-logo.png"
+              alt="CDM Zone"
+              className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-lg shadow-blue-600/20"
+            />
             <div>
               <span className="font-bold text-lg tracking-tight">CDM Zone PG</span>
               <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
