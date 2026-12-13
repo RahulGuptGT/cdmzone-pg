@@ -97,10 +97,15 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="bg-slate-950 text-white px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-lg">CDM Zone PG — Super Admin</span>
-          <span className="text-xs px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+      <header className="bg-slate-950 text-white px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/cdmzone-logo.png"
+            alt="CDM Zone"
+            className="w-8 h-8 rounded-lg bg-white object-contain p-0.5"
+          />
+          <span className="font-bold text-base sm:text-lg">CDM Zone Admin</span>
+          <span className="hidden sm:inline text-xs px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
             Platform Control
           </span>
         </div>
@@ -139,12 +144,39 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Merchants Table */}
+        {/* Merchants Table (Desktop) + Cards (Mobile) */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 font-bold text-slate-900">
             Registered Merchants
           </div>
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-slate-100">
+            {data.merchants.map((m) => (
+              <div key={m.id} className="p-4 space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900">{m.brand_name}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                      m.status === "active"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-rose-100 text-rose-700"
+                    }`}
+                  >
+                    {m.status}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-500">{m.email}</div>
+                {!m.is_super_admin && (
+                  <button
+                    onClick={() => toggleStatus(m.id, m.status)}
+                    className="text-xs font-semibold px-3 py-1 rounded border border-slate-300"
+                  >
+                    {m.status === "active" ? "Suspend" : "Activate"}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>

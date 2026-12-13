@@ -406,6 +406,64 @@ export default function MerchantDashboardPage() {
     }
   }
 
+  async function setPrimaryVpa(vpaId: string) {
+    await fetch("/api/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_primary_vpa", vpa_id: vpaId }),
+    });
+    showToast("Primary UPI ID updated!");
+    loadDashboard();
+  }
+
+  async function deleteEmail(emailId: string) {
+    await fetch("/api/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_email", email_id: emailId }),
+    });
+    showToast("Email observer disconnected.");
+    loadDashboard();
+  }
+
+  async function deleteDevice(deviceId: string) {
+    await fetch("/api/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_device", device_id: deviceId }),
+    });
+    showToast("Android device removed.");
+    loadDashboard();
+  }
+
+  async function retryWebhook(orderId: string) {
+    const res = await fetch("/api/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "retry_webhook", order_id: orderId }),
+    });
+    const json = await res.json();
+    if (json.skipped) {
+      showToast("No webhook URL configured yet.");
+    } else {
+      showToast(`Webhook dispatched (HTTP ${json.httpStatus})`);
+      loadDashboard();
+    }
+  }
+
+  async function launchDashboardTestCheckout() {
+    const res = await fetch("/api/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "create_test_order" }),
+    });
+    const json = await res.json();
+    if (res.ok && json.order_id) {
+      window.open(`/pay/${json.order_id}`, "_blank");
+      loadDashboard();
+    }
+  }
+
   if (loading || !data) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -577,11 +635,19 @@ export default function MerchantDashboardPage() {
         {/* OVERVIEW TAB */}
         {tab === "overview" && (
           <div className="space-y-6">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Merchant Overview</h1>
-              <p className="text-sm text-slate-500">
-                Real-time tracking of your UPI collections, observers, and API keys.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">Merchant Overview</h1>
+                <p className="text-sm text-slate-500">
+                  Real-time tracking of your UPI collections, observers, and API keys.
+                </p>
+              </div>
+              <button
+                onClick={launchDashboardTestCheckout}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm"
+              >
+                Test My Checkout (₹10)
+              </button>
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -782,6 +848,14 @@ export default function MerchantDashboardPage() {
                                 <XCircle className="w-3 h-3" /> Reject
                               </button>
                             </>
+                          )}
+                          {["VERIFIED", "MANUAL_REVIEW", "FAILED"].includes(o.status) && (
+                            <button
+                              onClick={() => retryWebhook(o.id)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
+                            >
+                              Retry Webhook
+                            </button>
                           )}
                         </td>
                       </tr>
@@ -1121,12 +1195,22 @@ Content-Type: application/json
                       </div>
                       <div className="text-xs text-slate-500">Payee: {v.payee_name}</div>
                     </div>
-                    <button
-                      onClick={() => deleteVpa(v.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {!v.is_primary && (
+                        <button
+                          onClick={() => setPrimaryVpa(v.id)}
+                          className="text-xs font-semibold text-blue-600 hover:underline px-2 py-1"
+                        >
+                          Set Primary
+                        </button>
+                      )}
+                      <button
+                        onClick={() => deleteVpa(v.id)}
+                        className="p-2 text-slate-400 hover:text-rose-600"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -1216,9 +1300,18 @@ Content-Type: application/json
                             : "Waiting for first ping"}
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">
-                        Paired
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">
+                          Paired
+                        </span>
+                        <button
+                          onClick={() => deleteDevice(d.id)}
+                          className="p-1 text-slate-400 hover:text-rose-600"
+                          title="Remove device"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1323,18 +1416,27 @@ Content-Type: application/json
                 {data.emails.map((em) => (
                   <div
                     key={em.id}
-                    className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs"
+                    className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2"
                   >
-                    <div className="font-semibold text-slate-900">{em.email_address}</div>
-                    <div className="text-slate-500">
-                      Last synced:{" "}
-                      {em.last_synced_at
-                        ? new Date(em.last_synced_at).toLocaleString()
-                        : "Never"}
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">{em.email_address}</div>
+                      <div className="text-slate-500">
+                        Last synced:{" "}
+                        {em.last_synced_at
+                          ? new Date(em.last_synced_at).toLocaleString()
+                          : "Never"}
+                      </div>
+                      {em.last_error && (
+                        <div className="text-rose-600 mt-1">{em.last_error}</div>
+                      )}
                     </div>
-                    {em.last_error && (
-                      <div className="text-rose-600 mt-1">{em.last_error}</div>
-                    )}
+                    <button
+                      onClick={() => deleteEmail(em.id)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 shrink-0"
+                      title="Disconnect email"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>

@@ -130,6 +130,16 @@ export default function CheckoutPage() {
     };
   }, [params.orderId, isEmbed, fetchOrder]);
 
+  // Auto-redirect to merchant return_url 3s after VERIFIED (standalone mode)
+  useEffect(() => {
+    if (data?.status === "VERIFIED" && data.return_url && !isEmbed) {
+      const t = setTimeout(() => {
+        window.location.href = `${data.return_url}?order_id=${data.id}&status=VERIFIED`;
+      }, 3000);
+      return () => clearTimeout(t);
+    }
+  }, [data?.status, data?.return_url, data?.id, isEmbed]);
+
   function copyVpa() {
     if (!data) return;
     navigator.clipboard.writeText(data.vpa);

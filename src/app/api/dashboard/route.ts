@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOrProvisionMerchant } from "@/lib/merchant-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { generateApiKeyPair, generateDeviceSecret } from "@/lib/crypto";
+import { generateApiKeyPair, generateDeviceSecret, generateOrderId } from "@/lib/crypto";
 import { dispatchMerchantWebhook } from "@/lib/webhooks";
 
 export async function GET() {
@@ -226,6 +226,81 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json({ order: updated });
+    }
+
+    case "set_primary_vpa": {
+      await admin
+        .from("merchant_vpas")
+        .update({ is_primary: false })
+        .eq("merchant_id", merchant.id);
+      await admin
+        .from("merchant_vpas")
+        .update({ is_primary: true })
+        .eq("id", body.vpa_id)
+        .eq("merchant_id", merchant.id);
+      return NextResponse.json({ ok: true });
+    }
+
+    case "delete_email": {
+      await admin
+        .from("observer_emails")
+        .delete()
+        .eq("id", body.email_id)
+        .eq("merchant_id", merchant.id);
+      return NextResponse.json({ ok: true });
+    }
+
+    case "delete_device": {
+      await admin
+        .from("observer_devices")
+        .delete()
+        .eq("id", body.device_id)
+        .eq("merchant_id", merchant.id);
+      return NextResponse.json({ ok: true });
+    }
+
+    case "retry_webhook": {
+      const { data: order } = await admin
+        .from("payment_orders")
+        .select("*")
+        .eq("id", body.order_id)
+        .eq("merchant_id", merchant.id)
+        .single();
+      if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+
+      const event =
+        order.status === "VERIFIED"
+          ? "payment.verified"
+          : order.status === "MANUAL_REVIEW"
+          ? "payment.manual_review"
+          : "payment.failed";
+      const res = await dispatchMerchantWebhook({
+        merchantId: merchant.id,
+        orderId: order.id,
+        event,
+        orderData: order,
+      });
+      return NextResponse.json(res);
+    }
+
+    case "create_test_order": {
+      const orderId = generateOrderId();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      const { error } = await admin.from("payment_orders").insert({
+        id: orderId,
+        merchant_id: merchant.id,
+        mode: "test",
+        amount_paise: 1000,
+        payable_amount_paise: 1000,
+        currency: "INR",
+        vpa_used: "test@cdmzone",
+        payee_name: merchant.brand_name,
+        description: "Dashboard Test Checkout (₹10)",
+        status: "ACTIVE",
+        expires_at: expiresAt,
+      });
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ order_id: orderId });
     }
 
     default:

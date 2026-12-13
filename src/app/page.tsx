@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LiveDemoButton } from "@/components/LiveDemoButton";
 import {
   ShieldCheck,
   QrCode,
@@ -84,6 +85,7 @@ export default function HomePage() {
           >
             Open Merchant Dashboard
           </Link>
+          <LiveDemoButton />
         </div>
       </section>
 
@@ -133,6 +135,34 @@ export default function HomePage() {
           </div>
         ))}
       </section>
+
+      {/* Footer */}
+      <footer className="border-t border-white/10 bg-slate-950/90 py-10 px-4">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/cdmzone-logo.png"
+              alt="CDM Zone"
+              className="w-7 h-7 rounded-lg bg-white object-contain p-0.5"
+            />
+            <span>© 2026 CDM Zone Payment Gateway (pg.cdmzone.in)</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/docs" className="hover:text-white">
+              API Docs
+            </Link>
+            <Link href="/privacy-policy" className="hover:text-white">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-white">
+              Terms of Service
+            </Link>
+            <a href="mailto:cdmzone@rahulgupta.site" className="hover:text-white">
+              Support
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
