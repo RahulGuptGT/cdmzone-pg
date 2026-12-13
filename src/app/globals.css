@@ -10,3 +10,52 @@ body {
   color: var(--foreground);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+@keyframes razorpay-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes razorpay-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes razorpay-check {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-rzp-pop {
+  animation: razorpay-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-rzp-ring {
+  animation: razorpay-ring 1.4s ease-out infinite;
+}
+
+.animate-rzp-check {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: razorpay-check 0.45s 0.2s ease-out forwards;
+}
