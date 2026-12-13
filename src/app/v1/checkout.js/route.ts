@@ -56,7 +56,13 @@ export async function GET(req: NextRequest) {
       if (msg.type === "cdmzone.payment.verified") {
         if (typeof options.handler === "function") options.handler(msg.payload);
         if (typeof options.onSuccess === "function") options.onSuccess(msg.payload);
-        setTimeout(cleanup, 1200);
+        setTimeout(function () {
+          cleanup();
+          var targetUrl = options.successUrl || (msg.payload && msg.payload.return_url);
+          if (targetUrl && typeof options.handler !== "function" && typeof options.onSuccess !== "function") {
+            global.location.href = targetUrl;
+          }
+        }, 1500);
       } else if (msg.type === "cdmzone.payment.manual_review") {
         if (typeof options.onManualReview === "function") options.onManualReview(msg.payload);
       } else if (msg.type === "cdmzone.payment.closed") {

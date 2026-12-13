@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -63,6 +63,7 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const notifiedRef = useRef(false);
 
   const fetchOrder = useCallback(async () => {
     const res = await fetch(`/api/v1/checkout/${params.orderId}`);
@@ -107,15 +108,6 @@ export default function CheckoutPage() {
           setData((prev) =>
             prev ? { ...prev, status: updated.status, utr: updated.utr || prev.utr } : prev
           );
-          if (updated.status === "VERIFIED" && isEmbed) {
-            window.parent.postMessage(
-              {
-                type: "cdmzone.payment.verified",
-                payload: { order_id: params.orderId, utr: updated.utr },
-              },
-              "*"
-            );
-          }
         }
       )
       .subscribe();
@@ -128,17 +120,45 @@ export default function CheckoutPage() {
       supabase.removeChannel(channel);
       clearInterval(poll);
     };
-  }, [params.orderId, isEmbed, fetchOrder]);
+  }, [params.orderId, fetchOrder]);
 
-  // Auto-redirect to merchant return_url 3s after VERIFIED (standalone mode)
+  // Unified VERIFIED handler: works whether verified via Realtime, 4s polling, or test simulator
   useEffect(() => {
-    if (data?.status === "VERIFIED" && data.return_url && !isEmbed) {
+    if (data?.status !== "VERIFIED") return;
+
+    if (!notifiedRef.current) {
+      notifiedRef.current = true;
+      if (isEmbed) {
+        window.parent.postMessage(
+          {
+            type: "cdmzone.payment.verified",
+            payload: {
+              order_id: data.id,
+              utr: data.utr,
+              status: "VERIFIED",
+              return_url: data.return_url,
+            },
+          },
+          "*"
+        );
+      }
+    }
+
+    if (data.return_url && !isEmbed) {
       const t = setTimeout(() => {
-        window.location.href = `${data.return_url}?order_id=${data.id}&status=VERIFIED`;
-      }, 3000);
+        try {
+          const url = new URL(data.return_url!);
+          url.searchParams.set("order_id", data.id);
+          url.searchParams.set("status", "VERIFIED");
+          if (data.utr) url.searchParams.set("utr", data.utr);
+          window.location.href = url.toString();
+        } catch {
+          window.location.href = data.return_url!;
+        }
+      }, 2200);
       return () => clearTimeout(t);
     }
-  }, [data?.status, data?.return_url, data?.id, isEmbed]);
+  }, [data?.status, data?.return_url, data?.id, data?.utr, isEmbed]);
 
   function copyVpa() {
     if (!data) return;
