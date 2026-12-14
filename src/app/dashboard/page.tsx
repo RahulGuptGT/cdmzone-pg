@@ -129,7 +129,7 @@ export default function MerchantDashboardPage() {
   const [newKeyMode, setNewKeyMode] = useState<"live" | "test">("live");
   const [newKeyName, setNewKeyName] = useState("");
   const [revealedSecret, setRevealedSecret] = useState("");
-  const [webhookInput, setWebhookInput] = useState("");
+  const [webhookDrafts, setWebhookDrafts] = useState<Record<string, string>>({});
 
   const [vpaInput, setVpaInput] = useState("");
   const [payeeInput, setPayeeInput] = useState("");
@@ -204,9 +204,11 @@ export default function MerchantDashboardPage() {
         support_email: json.merchant.support_email || "",
         support_phone: json.merchant.support_phone || "",
       });
-      if (json.api_keys[0]?.webhook_url) {
-        setWebhookInput(json.api_keys[0].webhook_url);
+      const drafts: Record<string, string> = {};
+      for (const k of json.api_keys) {
+        drafts[k.id] = k.webhook_url || "";
       }
+      setWebhookDrafts(drafts);
     }
     setLoading(false);
   }, [router]);
@@ -300,7 +302,7 @@ export default function MerchantDashboardPage() {
         action: "create_api_key",
         mode: newKeyMode,
         name: newKeyName || `${newKeyMode.toUpperCase()} Key`,
-        webhook_url: webhookInput || null,
+        webhook_url: null,
       }),
     });
     const json = await res.json();
@@ -321,7 +323,7 @@ export default function MerchantDashboardPage() {
       body: JSON.stringify({
         action: "update_webhook",
         key_id: keyId,
-        webhook_url: webhookInput,
+        webhook_url: webhookDrafts[keyId] || "",
       }),
     });
     if (res.ok) {
@@ -1269,8 +1271,10 @@ export default function MerchantDashboardPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
                     <input
                       type="url"
-                      value={webhookInput}
-                      onChange={(e) => setWebhookInput(e.target.value)}
+                      value={webhookDrafts[k.id] ?? ""}
+                      onChange={(e) =>
+                        setWebhookDrafts({ ...webhookDrafts, [k.id]: e.target.value })
+                      }
                       placeholder="https://yoursite.com/api/webhook"
                       className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-full sm:w-64"
                     />

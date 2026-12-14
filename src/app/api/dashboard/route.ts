@@ -80,16 +80,38 @@ export async function POST(req: NextRequest) {
       const { data, error } = await admin
         .from("merchants")
         .update({
-          business_name: String(body.business_name || merchant.business_name).trim(),
-          brand_name: String(body.brand_name || merchant.brand_name).trim(),
-          primary_color: String(body.primary_color || "#2563eb").trim(),
-          checkout_theme: String(body.checkout_theme || "classic_blue").trim(),
+          business_name:
+            body.business_name !== undefined
+              ? String(body.business_name || merchant.business_name).trim()
+              : merchant.business_name,
+          brand_name:
+            body.brand_name !== undefined
+              ? String(body.brand_name || merchant.brand_name).trim()
+              : merchant.brand_name,
+          primary_color:
+            body.primary_color !== undefined
+              ? String(body.primary_color || "#2563eb").trim()
+              : merchant.primary_color,
+          checkout_theme:
+            body.checkout_theme !== undefined
+              ? String(body.checkout_theme || "classic_blue").trim()
+              : merchant.checkout_theme || "classic_blue",
           enabled_upi_apps:
             body.enabled_upi_apps && typeof body.enabled_upi_apps === "object"
               ? body.enabled_upi_apps
               : undefined,
-          support_email: body.support_email ? String(body.support_email).trim() : null,
-          support_phone: body.support_phone ? String(body.support_phone).trim() : null,
+          support_email:
+            body.support_email !== undefined
+              ? body.support_email
+                ? String(body.support_email).trim()
+                : null
+              : merchant.support_email,
+          support_phone:
+            body.support_phone !== undefined
+              ? body.support_phone
+                ? String(body.support_phone).trim()
+                : null
+              : merchant.support_phone,
           logo_url: body.logo_url !== undefined ? body.logo_url : merchant.logo_url,
         })
         .eq("id", merchant.id)

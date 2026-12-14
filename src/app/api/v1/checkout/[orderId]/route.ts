@@ -169,6 +169,7 @@ export async function POST(
       await admin.from("payment_orders").update({ status: "CANCELLED" }).eq("id", order.id);
       return NextResponse.json({ status: "CANCELLED" });
     }
+    return NextResponse.json({ error: "Order is already closed." }, { status: 409 });
   }
 
   return NextResponse.json({ error: "Unsupported action." }, { status: 400 });
